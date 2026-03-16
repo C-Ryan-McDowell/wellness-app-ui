@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mkdir:*)",
+      "Bash(npx ng:*)",
+      "Bash(mkdir -p ~/.traycer/yolo_artifacts)",
+      "Bash(~/.traycer/yolo_artifacts/nutrition-add-meal-item.json)",
+      "Read(//c/Users/mcdow/.traycer/yolo_artifacts/**)"
+    ]
+  }
+}
