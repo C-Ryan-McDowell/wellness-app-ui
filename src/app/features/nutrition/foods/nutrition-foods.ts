@@ -58,7 +58,7 @@ import { FoodDto, UsdaFoodResultDto } from '../../../core/models/nutrition.model
         />
       }
 
-      <p-tabs [value]="activeTabValue()" (valueChange)="activeTabValue.set($event)">
+      <p-tabs [value]="activeTabValue()" (valueChange)="onTabValueChange($event)">
         <p-tablist>
           <p-tab value="library">Library</p-tab>
           <p-tab value="usda">Search USDA</p-tab>
@@ -336,6 +336,10 @@ export class NutritionFoodsComponent {
         this.activeTabValue.set('library');
       },
     });
+  }
+
+  onTabValueChange(value: string | number | undefined): void {
+    this.activeTabValue.set(String(value ?? 'library'));
   }
 
   deleteFood(food: FoodDto): void {

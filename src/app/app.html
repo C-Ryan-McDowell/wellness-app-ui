@@ -1,11 +1,14 @@
 <p-toast />
 
 <div class="app-layout">
-  @if (authService.isAuthenticated()) {
+  @if (authService.hasAccess()) {
     <nav class="app-sidebar">
       <p-panelMenu [model]="menuItems" styleClass="sidebar-menu" />
-      <button pButton label="Logout" icon="pi pi-sign-out" class="p-button-text logout-btn"
-        (click)="authService.logout()"></button>
+      <!-- Hide logout in bypass mode because there is no session to end; in production authBypass is false so authenticated users always see it. -->
+      @if (!authService.isBypassMode) {
+        <button pButton label="Logout" icon="pi pi-sign-out" class="p-button-text logout-btn"
+          (click)="authService.logout()"></button>
+      }
     </nav>
   }
   <main class="app-content">

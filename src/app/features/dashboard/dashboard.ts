@@ -461,7 +461,7 @@ export class DashboardComponent {
       case 1: return 'Unguided';
       case 2: return 'Breathwork';
       case 3: return 'Body Scan';
-      case 4: return 'Visualization';
+      case 4: return 'Loving Kindness';
       default: return 'Other';
     }
   }

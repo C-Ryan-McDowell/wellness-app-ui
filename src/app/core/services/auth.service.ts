@@ -10,7 +10,16 @@ export class AuthService {
   private router = inject(Router);
   private http = inject(HttpClient);
 
+  /**
+   * Reads the static auth bypass flag from environment.authBypass.
+   * This is true only for local development in environment.ts.
+   * In production builds, environment.prod.ts always sets this to false.
+   * When bypass is active, hasAccess short-circuits to true so no token is required locally.
+   */
+  readonly isBypassMode = environment.authBypass;
+
   token = signal<string | null>(null);
+  hasAccess = computed(() => this.isBypassMode || this.token() !== null);
   isAuthenticated = computed(() => this.token() !== null);
 
   login(username: string, password: string): Observable<void> {

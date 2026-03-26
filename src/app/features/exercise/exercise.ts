@@ -1,34 +1,29 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterModule, RouterOutlet, Router, NavigationEnd } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { TabMenuModule } from 'primeng/tabmenu';
-import { MenuItem } from 'primeng/api';
+import { TabsModule } from 'primeng/tabs';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map, startWith } from 'rxjs/operators';
 
 @Component({
   selector: 'app-exercise',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, RouterModule, RouterOutlet, TabMenuModule],
+  imports: [CommonModule, RouterModule, RouterOutlet, TabsModule],
   template: `
     <div class="exercise-shell p-3">
-      <p-tabMenu
-        [model]="tabs"
-        [activeItem]="activeTab()"
-        ariaLabel="Exercise navigation"
-      />
+      <p-tabs [value]="activeTab()" (valueChange)="navigate($event)">
+        <p-tablist>
+          <p-tab value="today"><i class="pi pi-calendar-plus mr-1"></i>Today</p-tab>
+          <p-tab value="library"><i class="pi pi-book mr-1"></i>Library</p-tab>
+          <p-tab value="history"><i class="pi pi-history mr-1"></i>History</p-tab>
+        </p-tablist>
+      </p-tabs>
       <router-outlet />
     </div>
   `,
 })
 export class ExerciseComponent {
   private router = inject(Router);
-
-  readonly tabs: MenuItem[] = [
-    { label: 'Today', icon: 'pi pi-calendar-plus', routerLink: '/exercise' },
-    { label: 'Library', icon: 'pi pi-book', routerLink: '/exercise/library' },
-    { label: 'History', icon: 'pi pi-history', routerLink: '/exercise/history' },
-  ];
 
   private currentUrl = toSignal(
     this.router.events.pipe(
@@ -40,8 +35,18 @@ export class ExerciseComponent {
 
   activeTab = computed(() => {
     const url = this.currentUrl() ?? '';
-    if (url.includes('/exercise/library')) return this.tabs[1];
-    if (url.includes('/exercise/history') || url.includes('/exercise/progression')) return this.tabs[2];
-    return this.tabs[0];
+    if (url.includes('/exercise/library')) return 'library';
+    if (url.includes('/exercise/history') || url.includes('/exercise/progression')) return 'history';
+    return 'today';
   });
+
+  navigate(tab: string | number | undefined): void {
+    const key = String(tab ?? 'today');
+    const routes: Record<string, string> = {
+      today: '/exercise',
+      library: '/exercise/library',
+      history: '/exercise/history',
+    };
+    this.router.navigate([routes[key] ?? '/exercise']);
+  }
 }
