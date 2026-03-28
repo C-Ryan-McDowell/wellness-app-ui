@@ -19,8 +19,10 @@ export class AuthService {
   readonly isBypassMode = environment.authBypass;
 
   token = signal<string | null>(null);
+  role = signal<string | null>(null);
   hasAccess = computed(() => this.isBypassMode || this.token() !== null);
   isAuthenticated = computed(() => this.token() !== null);
+  currentRole = computed(() => (this.isBypassMode ? null : this.role()));
 
   login(username: string, password: string): Observable<void> {
     return this.http
@@ -28,6 +30,7 @@ export class AuthService {
       .pipe(
         tap((response) => {
           this.token.set(response.token);
+          this.role.set(response.role);
           this.router.navigate(['/dashboard']);
         }),
         map(() => void 0)
@@ -36,6 +39,7 @@ export class AuthService {
 
   logout(): void {
     this.token.set(null);
+    this.role.set(null);
     this.router.navigate(['/login']);
   }
 }

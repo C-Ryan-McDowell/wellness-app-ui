@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
+import { roleGuard } from './core/guards/role.guard';
 import { LoginComponent } from './features/login/login';
 
 export const routes: Routes = [
@@ -69,6 +70,11 @@ export const routes: Routes = [
     path: 'meditation',
     loadComponent: () => import('./features/meditation/meditation').then(m => m.MeditationComponent),
     canActivate: [authGuard]
+  },
+  {
+    path: 'admin',
+    loadComponent: () => import('./features/admin/admin').then((m) => m.AdminComponent),
+    canActivate: [authGuard, roleGuard(['Admin'])]
   },
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
 ];
