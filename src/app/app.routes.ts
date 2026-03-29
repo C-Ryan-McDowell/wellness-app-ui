@@ -71,10 +71,10 @@ export const routes: Routes = [
     loadComponent: () => import('./features/meditation/meditation').then(m => m.MeditationComponent),
     canActivate: [authGuard]
   },
-  {
-    path: 'admin',
-    loadComponent: () => import('./features/admin/admin').then((m) => m.AdminComponent),
-    canActivate: [authGuard, roleGuard(['Admin'])]
-  },
+  // {
+  //   path: 'admin',
+  //   loadComponent: () => import('./features/admin/admin').then((m) => m.AdminComponent),
+  //   canActivate: [authGuard, roleGuard(['Admin'])]
+  // },
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
 ];
