@@ -10,6 +10,7 @@ import { ReactiveFormsModule, FormsModule, FormBuilder, Validators } from '@angu
 import { Subject } from 'rxjs';
 import { switchMap, startWith } from 'rxjs/operators';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { MessageService } from 'primeng/api';
 import { CardModule } from 'primeng/card';
 import { ButtonModule } from 'primeng/button';
 import { ProgressBarModule } from 'primeng/progressbar';
@@ -18,6 +19,7 @@ import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { SelectModule } from 'primeng/select';
+import { ToastModule } from 'primeng/toast';
 import { BaseChartDirective } from 'ng2-charts';
 import { ChartData } from 'chart.js';
 import { NutritionService } from '../../../core/services/nutrition.service';
@@ -45,9 +47,12 @@ const MEAL_TYPE_LABELS: Record<number, string> = {
     InputTextModule,
     InputNumberModule,
     SelectModule,
+    ToastModule,
     BaseChartDirective,
   ],
+  providers: [MessageService],
   template: `
+    <p-toast />
     <div class="nutrition-today p-3">
       @if (!summary()) {
         <div class="flex justify-content-center p-5">
@@ -292,6 +297,7 @@ const MEAL_TYPE_LABELS: Record<number, string> = {
 export class NutritionTodayComponent {
   private nutritionService = inject(NutritionService);
   private fb = inject(FormBuilder);
+  private messageService = inject(MessageService);
 
   private refresh$ = new Subject<void>();
 
@@ -401,7 +407,12 @@ export class NutritionTodayComponent {
         this.addMealForm.reset({ mealType: 0, notes: '' });
         this.refresh$.next();
       },
-      error: () => this.addMealLoading.set(false),
+      error: () => {
+        this.addMealLoading.set(false);
+        this.showAddMealForm.set(false);
+        this.addMealForm.reset({ mealType: 0, notes: '' });
+        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to add meal. Please try again.' });
+      },
     });
   }
 
@@ -416,7 +427,11 @@ export class NutritionTodayComponent {
         this.addMealLoading.set(false);
         this.refresh$.next();
       },
-      error: () => this.addMealLoading.set(false),
+      error: () => {
+        this.addMealLoading.set(false);
+        this.showAddMealForm.set(false);
+        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to add meal. Please try again.' });
+      },
     });
   }
 

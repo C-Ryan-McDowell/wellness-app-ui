@@ -6,7 +6,10 @@
       "Bash(mkdir -p ~/.traycer/yolo_artifacts)",
       "Bash(~/.traycer/yolo_artifacts/nutrition-add-meal-item.json)",
       "Read(//c/Users/mcdow/.traycer/yolo_artifacts/**)",
-      "Bash(~/.traycer/yolo_artifacts/task_completion.json)"
+      "Bash(~/.traycer/yolo_artifacts/task_completion.json)",
+      "Read(//c/Users/mcdow//**)",
+      "Read(//c/Users/mcdow/**)",
+      "Bash(~/.traycer/yolo_artifacts/default.json)"
     ]
   }
 }
