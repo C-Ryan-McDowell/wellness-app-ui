@@ -7,7 +7,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormsModule, FormBuilder, Validators } from '@angular/forms';
-import { Subject } from 'rxjs';
+import { Subject, forkJoin, of } from 'rxjs';
 import { switchMap, startWith } from 'rxjs/operators';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MessageService } from 'primeng/api';
@@ -107,51 +107,10 @@ const MEAL_TYPE_LABELS: Record<number, string> = {
           <p-button
             label="+ Add Meal"
             icon="pi pi-plus"
-            (onClick)="showAddMealForm.set(true)"
-            [disabled]="showAddMealForm()"
+            (onClick)="openAddMealDialog()"
             ariaLabel="Add meal"
           />
         </div>
-
-        <!-- Add Meal Inline Form -->
-        @if (showAddMealForm()) {
-          <p-card styleClass="mb-3">
-            <form [formGroup]="addMealForm" (ngSubmit)="submitAddMeal()" class="flex flex-column gap-3">
-              <div class="flex flex-column gap-1">
-                <label for="mealType" class="font-semibold">Meal Type</label>
-                <p-select
-                  inputId="mealType"
-                  formControlName="mealType"
-                  [options]="mealTypeOptions"
-                  optionLabel="label"
-                  optionValue="value"
-                  placeholder="Select meal type"
-                  styleClass="w-full"
-                />
-              </div>
-              <div class="flex flex-column gap-1">
-                <label for="mealNotes" class="font-semibold">Notes (optional)</label>
-                <input pInputText id="mealNotes" formControlName="notes" placeholder="e.g. post-workout" />
-              </div>
-              <div class="flex gap-2">
-                <p-button
-                  type="submit"
-                  label="Save"
-                  [loading]="addMealLoading()"
-                  [disabled]="addMealForm.invalid || addMealLoading()"
-                  ariaLabel="Save meal"
-                />
-                <p-button
-                  type="button"
-                  label="Cancel"
-                  severity="secondary"
-                  (onClick)="showAddMealForm.set(false)"
-                  ariaLabel="Cancel add meal"
-                />
-              </div>
-            </form>
-          </p-card>
-        }
 
         <!-- Meal Groups -->
         @for (group of mealGroups(); track group.mealType) {
@@ -161,9 +120,22 @@ const MEAL_TYPE_LABELS: Record<number, string> = {
             } @else {
               @for (meal of group.meals; track meal.id) {
                 <div class="mb-3">
-                  @if (meal.notes) {
-                    <p class="text-sm text-color-secondary mb-1 mt-0">{{ meal.notes }}</p>
-                  }
+                  <div class="flex justify-content-between align-items-center mb-1">
+                    @if (meal.notes) {
+                      <p class="text-sm text-color-secondary m-0">{{ meal.notes }}</p>
+                    } @else {
+                      <span></span>
+                    }
+                    <p-button
+                      icon="pi pi-trash"
+                      severity="danger"
+                      [text]="true"
+                      [rounded]="true"
+                      size="small"
+                      (onClick)="deleteMeal(meal.id)"
+                      ariaLabel="Delete meal"
+                    />
+                  </div>
                   @for (item of meal.items; track item.id) {
                     <div class="flex justify-content-between align-items-center py-1 border-bottom-1 surface-border">
                       <div class="flex flex-column">
@@ -183,111 +155,139 @@ const MEAL_TYPE_LABELS: Record<number, string> = {
                       />
                     </div>
                   }
-                  <div class="mt-2">
-                    <p-button
-                      label="+ Add Food"
-                      icon="pi pi-plus"
-                      size="small"
-                      severity="secondary"
-                      (onClick)="openFoodPicker(meal.id)"
-                      [ariaLabel]="'Add food to ' + group.label"
-                    />
-                    <p-button
-                      icon="pi pi-trash"
-                      severity="danger"
-                      size="small"
-                      [text]="true"
-                      class="ml-2"
-                      (onClick)="deleteMeal(meal.id)"
-                      [ariaLabel]="'Delete meal'"
-                    />
-                  </div>
                 </div>
               }
-            }
-            @if (group.meals.length === 0) {
-              <div class="mt-2">
-                <p-button
-                  label="+ Add Meal"
-                  icon="pi pi-plus"
-                  size="small"
-                  severity="secondary"
-                  (onClick)="addMealForType(group.mealType)"
-                  [ariaLabel]="'Add ' + group.label + ' meal'"
-                />
-              </div>
             }
           </p-card>
         }
       }
 
-      <!-- Food Picker Dialog -->
+      <!-- Unified Add Meal Dialog -->
       <p-dialog
-        header="Add Food"
-        [(visible)]="foodPickerVisible"
+        header="Add Meal"
+        [(visible)]="addMealDialogVisible"
         [modal]="true"
-        [style]="{ width: '500px' }"
+        [style]="{ width: '550px' }"
         [draggable]="false"
-        ariaLabel="Food picker"
+        ariaLabel="Add meal"
       >
-        <div class="flex flex-column gap-3">
-          <input
-            pInputText
-            placeholder="Search foods..."
-            [value]="foodSearchText()"
-            (input)="foodSearchText.set($any($event.target).value)"
-            aria-label="Search food library"
-          />
-          <div style="max-height: 250px; overflow-y: auto;" role="list">
-            @for (food of filteredFoods(); track food.id) {
-              <div
-                class="flex justify-content-between align-items-center p-2 cursor-pointer border-round hover:surface-hover"
-                [class.surface-200]="selectedFood()?.id === food.id"
-                (click)="selectedFood.set(food)"
-                (keydown.enter)="selectedFood.set(food)"
-                role="listitem"
-                tabindex="0"
-                [attr.aria-selected]="selectedFood()?.id === food.id"
-                [attr.aria-label]="food.name + ', ' + food.caloriesPerServing + ' kcal per serving'"
-              >
-                <div>
-                  <span class="font-medium">{{ food.name }}</span>
-                  @if (food.brand) {
-                    <span class="text-sm text-color-secondary ml-1">({{ food.brand }})</span>
-                  }
-                </div>
-                <span class="text-sm text-color-secondary">{{ food.caloriesPerServing }} kcal</span>
-              </div>
-            }
-          </div>
-          @if (selectedFood()) {
+        <div class="flex flex-column gap-4">
+          <!-- Section A: Meal Details -->
+          <div class="flex flex-column gap-3">
             <div class="flex flex-column gap-1">
-              <label [for]="'servingQty'" class="font-semibold">Servings</label>
-              <p-inputNumber
-                inputId="servingQty"
-                [ngModel]="servingQuantity()"
-                (ngModelChange)="servingQuantity.set($event)"
-                [min]="0.1"
-                [step]="0.5"
-                [showButtons]="true"
-                ariaLabel="Serving quantity"
+              <label for="mealType" class="font-semibold">Meal Type</label>
+              <p-select
+                inputId="mealType"
+                [formControl]="addMealForm.controls.mealType"
+                [options]="mealTypeOptions"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Select meal type"
+                styleClass="w-full"
               />
             </div>
-          }
+            <div class="flex flex-column gap-1">
+              <label for="mealNotes" class="font-semibold">Notes (optional)</label>
+              <input pInputText id="mealNotes" [formControl]="addMealForm.controls.notes" placeholder="e.g. post-workout" />
+            </div>
+          </div>
+
+          <!-- Section B: Food Picker -->
+          <div class="flex flex-column gap-2">
+            <span class="font-semibold">Add Foods</span>
+            <input
+              pInputText
+              placeholder="Search foods..."
+              [value]="foodSearchText()"
+              (input)="foodSearchText.set($any($event.target).value)"
+              aria-label="Search food library"
+            />
+            <div style="max-height: 200px; overflow-y: auto;" role="list">
+              @for (food of filteredFoods(); track food.id) {
+                <div
+                  class="flex justify-content-between align-items-center p-2 cursor-pointer border-round hover:surface-hover"
+                  [class.surface-200]="selectedFood()?.id === food.id"
+                  (click)="selectedFood.set(food)"
+                  (keydown.enter)="selectedFood.set(food)"
+                  role="listitem"
+                  tabindex="0"
+                  [attr.aria-selected]="selectedFood()?.id === food.id"
+                  [attr.aria-label]="food.name + ', ' + food.caloriesPerServing + ' kcal per serving'"
+                >
+                  <div>
+                    <span class="font-medium">{{ food.name }}</span>
+                    @if (food.brand) {
+                      <span class="text-sm text-color-secondary ml-1">({{ food.brand }})</span>
+                    }
+                  </div>
+                  <span class="text-sm text-color-secondary">{{ food.caloriesPerServing }} kcal</span>
+                </div>
+              }
+            </div>
+            @if (selectedFood()) {
+              <div class="flex flex-column gap-1">
+                <label for="servingQty" class="font-semibold">Servings</label>
+                <p-inputNumber
+                  inputId="servingQty"
+                  [ngModel]="servingQuantity()"
+                  (ngModelChange)="servingQuantity.set($event)"
+                  [min]="0.1"
+                  [step]="0.5"
+                  [showButtons]="true"
+                  ariaLabel="Serving quantity"
+                />
+              </div>
+            }
+            <div>
+              <p-button
+                label="Add Food"
+                icon="pi pi-plus"
+                size="small"
+                severity="secondary"
+                [disabled]="!selectedFood()"
+                (onClick)="stageFood()"
+                ariaLabel="Add food to meal"
+              />
+            </div>
+          </div>
+
+          <!-- Section C: Staged Items -->
+          <div class="flex flex-column gap-2">
+            <span class="font-semibold">Foods in this meal</span>
+            @if (pendingItems().length === 0) {
+              <p class="text-color-secondary text-sm m-0">No foods added yet.</p>
+            } @else {
+              @for (item of pendingItems(); track $index) {
+                <div class="flex justify-content-between align-items-center py-1 border-bottom-1 surface-border">
+                  <span class="font-medium">{{ item.food.name }} <span class="text-sm text-color-secondary">× {{ item.qty }}</span></span>
+                  <p-button
+                    icon="pi pi-trash"
+                    severity="danger"
+                    [text]="true"
+                    [rounded]="true"
+                    size="small"
+                    (onClick)="removePendingItem($index)"
+                    [ariaLabel]="'Remove ' + item.food.name"
+                  />
+                </div>
+              }
+            }
+          </div>
         </div>
+
         <ng-template pTemplate="footer">
           <p-button
             label="Cancel"
             severity="secondary"
-            (onClick)="closeFoodPicker()"
+            (onClick)="closeAddMealDialog()"
             ariaLabel="Cancel"
           />
           <p-button
-            label="Add"
-            [disabled]="!selectedFood() || addItemLoading()"
-            [loading]="addItemLoading()"
-            (onClick)="confirmAddFood()"
-            ariaLabel="Confirm add food"
+            label="Save"
+            [loading]="addMealLoading()"
+            [disabled]="addMealForm.invalid || addMealLoading()"
+            (onClick)="submitAddMeal()"
+            ariaLabel="Save meal"
           />
         </ng-template>
       </p-dialog>
@@ -311,13 +311,11 @@ export class NutritionTodayComponent {
   foodLibrary = toSignal(this.nutritionService.getFoodLibrary());
 
   addMealLoading = signal(false);
-  addItemLoading = signal(false);
-  showAddMealForm = signal(false);
-  foodPickerVisible = signal(false);
-  selectedMealId = signal<number | null>(null);
+  addMealDialogVisible = signal(false);
   selectedFood = signal<FoodDto | null>(null);
   foodSearchText = signal('');
   servingQuantity = signal(1);
+  pendingItems = signal<{ food: FoodDto; qty: number }[]>([]);
 
   addMealForm = this.fb.group({
     mealType: [0, Validators.required],
@@ -391,6 +389,32 @@ export class NutritionTodayComponent {
     return foods.filter(f => f.name.toLowerCase().includes(q) || (f.brand ?? '').toLowerCase().includes(q));
   });
 
+  openAddMealDialog(): void {
+    this.addMealForm.reset({ mealType: 0, notes: '' });
+    this.pendingItems.set([]);
+    this.selectedFood.set(null);
+    this.foodSearchText.set('');
+    this.servingQuantity.set(1);
+    this.addMealDialogVisible.set(true);
+  }
+
+  closeAddMealDialog(): void {
+    this.addMealDialogVisible.set(false);
+  }
+
+  stageFood(): void {
+    const food = this.selectedFood();
+    if (!food) return;
+    this.pendingItems.update(items => [...items, { food, qty: this.servingQuantity() }]);
+    this.selectedFood.set(null);
+    this.foodSearchText.set('');
+    this.servingQuantity.set(1);
+  }
+
+  removePendingItem(index: number): void {
+    this.pendingItems.update(items => items.filter((_, i) => i !== index));
+  }
+
   submitAddMeal(): void {
     if (this.addMealForm.invalid) return;
     this.addMealLoading.set(true);
@@ -401,68 +425,37 @@ export class NutritionTodayComponent {
       notes: notes ?? undefined,
       items: [],
     }).subscribe({
-      next: () => {
-        this.addMealLoading.set(false);
-        this.showAddMealForm.set(false);
-        this.addMealForm.reset({ mealType: 0, notes: '' });
-        this.refresh$.next();
+      next: (newMeal) => {
+        const pending = this.pendingItems();
+        const itemCalls = pending.length > 0
+          ? forkJoin(pending.map(item =>
+              this.nutritionService.addMealItem(newMeal.id, {
+                foodId: item.food.id,
+                servingQuantity: item.qty,
+              })
+            ))
+          : of([]);
+
+        itemCalls.subscribe({
+          next: () => {
+            this.addMealLoading.set(false);
+            this.closeAddMealDialog();
+            this.pendingItems.set([]);
+            this.addMealForm.reset({ mealType: 0, notes: '' });
+            this.refresh$.next();
+          },
+          error: () => {
+            this.addMealLoading.set(false);
+            this.closeAddMealDialog();
+            this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to add meal items. Please try again.' });
+          },
+        });
       },
       error: () => {
         this.addMealLoading.set(false);
-        this.showAddMealForm.set(false);
-        this.addMealForm.reset({ mealType: 0, notes: '' });
+        this.closeAddMealDialog();
         this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to add meal. Please try again.' });
       },
-    });
-  }
-
-  addMealForType(mealType: number): void {
-    this.addMealLoading.set(true);
-    this.nutritionService.logMeal({
-      date: this.todayStr,
-      mealType,
-      items: [],
-    }).subscribe({
-      next: () => {
-        this.addMealLoading.set(false);
-        this.refresh$.next();
-      },
-      error: () => {
-        this.addMealLoading.set(false);
-        this.showAddMealForm.set(false);
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to add meal. Please try again.' });
-      },
-    });
-  }
-
-  openFoodPicker(mealId: number): void {
-    this.selectedMealId.set(mealId);
-    this.selectedFood.set(null);
-    this.foodSearchText.set('');
-    this.servingQuantity.set(1);
-    this.foodPickerVisible.set(true);
-  }
-
-  closeFoodPicker(): void {
-    this.foodPickerVisible.set(false);
-    this.selectedMealId.set(null);
-  }
-
-  confirmAddFood(): void {
-    const mealId = this.selectedMealId();
-    const food = this.selectedFood();
-    if (!mealId || !food) return;
-    this.addItemLoading.set(true);
-    this.nutritionService.addMealItem(mealId, {
-      foodId: food.id,
-      servingQuantity: this.servingQuantity(),
-    }).subscribe({
-      next: () => {
-        this.addItemLoading.set(false);
-        this.closeFoodPicker();
-        this.refresh$.next();
-      },
-      error: () => this.addItemLoading.set(false),
     });
   }
 
