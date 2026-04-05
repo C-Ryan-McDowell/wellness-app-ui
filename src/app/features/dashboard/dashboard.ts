@@ -387,7 +387,7 @@ export class DashboardComponent {
   });
 
   trendArrow = computed(() => {
-    const delta = this.weightTrends()?.weekOverWeekDeltaKg;
+    const delta = this.weightTrends()?.weekOverWeekDeltaLbs;
     if (delta == null) return '→';
     if (delta > 0.1) return '↑';
     if (delta < -0.1) return '↓';
@@ -395,7 +395,7 @@ export class DashboardComponent {
   });
 
   trendClass = computed(() => {
-    const delta = this.weightTrends()?.weekOverWeekDeltaKg;
+    const delta = this.weightTrends()?.weekOverWeekDeltaLbs;
     if (delta == null) return 'trend-flat';
     if (delta > 0.1) return 'trend-up';
     if (delta < -0.1) return 'trend-down';

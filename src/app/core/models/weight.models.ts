@@ -1,5 +1,5 @@
 export interface LogWeightRequest {
-  weightKg: number;
+  weightLbs: number;
   timeOfDay?: number;
   notes?: string;
   date?: string;
@@ -8,7 +8,7 @@ export interface LogWeightRequest {
 export interface WeightLogDto {
   id: number;
   date: string;
-  weightKg: number;
+  weightLbs: number;
   timeOfDay: number;
   isPrimary: boolean;
   notes?: string;
@@ -16,13 +16,13 @@ export interface WeightLogDto {
 
 export interface DailyMovingAverageDto {
   date: string;
-  movingAverageKg: number;
+  movingAverageLbs: number;
 }
 
 export interface WeightTrendsDto {
   movingAverages: DailyMovingAverageDto[];
-  weekOverWeekDeltaKg?: number;
-  rateOfChangeKgPerWeek?: number;
+  weekOverWeekDeltaLbs?: number;
+  rateOfChangeLbsPerWeek?: number;
 }
 
 export interface BmiDto {

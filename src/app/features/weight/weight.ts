@@ -207,7 +207,7 @@ import { BmiDto, WeightLogDto, WeightTrendsDto } from '../../core/models/weight.
             <ng-template pTemplate="body" let-entry>
               <tr>
                 <td>{{ entry.date | date:'mediumDate' }}</td>
-                <td>{{ entry.weightKg }}</td>
+                <td>{{ entry.weightLbs / 2.20462 | number:'1.1-1' }} kg</td>
                 <td>{{ timeOfDayLabel(entry.timeOfDay) }}</td>
                 <td>
                   @if (entry.isPrimary) {
@@ -292,8 +292,8 @@ export class WeightComponent {
     const avgLabels = sortedAvgs.map(a => a.date);
     const allLabels = Array.from(new Set([...rawLabels, ...avgLabels])).sort();
 
-    const rawMap = new Map(entries.map(e => [e.date, e.weightKg]));
-    const avgMap = new Map(sortedAvgs.map(a => [a.date, a.movingAverageKg]));
+    const rawMap = new Map(entries.map(e => [e.date, e.weightLbs / 2.20462]));
+    const avgMap = new Map(sortedAvgs.map(a => [a.date, a.movingAverageLbs / 2.20462]));
 
     return {
       labels: allLabels,
@@ -323,17 +323,19 @@ export class WeightComponent {
   });
 
   weekOverWeekDisplay = computed(() => {
-    const delta = this.trends()?.weekOverWeekDeltaKg;
+    const delta = this.trends()?.weekOverWeekDeltaLbs;
     if (delta == null) return null;
-    const sign = delta >= 0 ? '+' : '';
-    return `${sign}${delta.toFixed(1)} kg`;
+    const deltaKg = delta / 2.20462;
+    const sign = deltaKg >= 0 ? '+' : '';
+    return `${sign}${deltaKg.toFixed(1)} kg`;
   });
 
   rateOfChangeDisplay = computed(() => {
-    const rate = this.trends()?.rateOfChangeKgPerWeek;
+    const rate = this.trends()?.rateOfChangeLbsPerWeek;
     if (rate == null) return null;
-    const sign = rate >= 0 ? '+' : '';
-    return `${sign}${rate.toFixed(2)} kg`;
+    const rateKg = rate / 2.20462;
+    const sign = rateKg >= 0 ? '+' : '';
+    return `${sign}${rateKg.toFixed(2)} kg`;
   });
 
   readonly lineChartOptions: ChartOptions<'line'> = {
@@ -364,8 +366,9 @@ export class WeightComponent {
     const weightKg = this.weightInput();
     if (weightKg === null) return;
     this.logLoading.set(true);
+    const weightLbs = weightKg * 2.20462; // Convert kg to lbs
     this.weightService.logWeight({
-      weightKg,
+      weightLbs,
       timeOfDay: this.timeOfDay(),
       notes: this.notes() || undefined,
       date: this.formatDate(this.selectedDate()),

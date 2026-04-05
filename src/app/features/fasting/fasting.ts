@@ -18,12 +18,15 @@ import { ChipModule } from 'primeng/chip';
 import { DatePickerModule } from 'primeng/datepicker';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { BaseChartDirective } from 'ng2-charts';
-import { ChartData, ChartOptions } from 'chart.js';
+import { Chart, ChartData, ChartOptions, registerables } from 'chart.js';
 import { FastingService } from '../../core/services/fasting.service';
 import { FastingPeriodDto } from '../../core/models/fasting.models';
 
+Chart.register(...registerables);
+
 @Component({
   selector: 'app-fasting',
+  standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
@@ -230,7 +233,7 @@ export class FastingComponent {
   timeSinceLastFast = computed(() => {
     const last = this.latestCompletedFast();
     if (!last) return null;
-    const diffMs = Date.now() - new Date(last.endTime!).getTime();
+    const diffMs = Date.now() - parseUtc(last.endTime!).getTime();
     const totalMins = Math.floor(diffMs / 60000);
     const hrs = Math.floor(totalMins / 60);
     const mins = totalMins % 60;
@@ -279,8 +282,8 @@ export class FastingComponent {
       .subscribe(() => {
         const fast = this.activeFast();
         if (fast) {
-          const startMs = new Date(fast.startTime).getTime();
-          this.elapsedSeconds.set(Math.floor((Date.now() - startMs) / 1000));
+          const startMs = parseUtc(fast.startTime).getTime();
+          this.elapsedSeconds.set(Math.max(0, Math.floor((Date.now() - startMs) / 1000)));
         }
       });
 
@@ -349,4 +352,8 @@ export class FastingComponent {
       error: () => this.deleteLoading.set(null),
     });
   }
+}
+
+function parseUtc(timestamp: string): Date {
+  return new Date(timestamp + 'Z');
 }
