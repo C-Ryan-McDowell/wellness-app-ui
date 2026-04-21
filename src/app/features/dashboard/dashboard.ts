@@ -173,7 +173,7 @@ import { FastingPeriodDto } from '../../core/models/fasting.models';
           } @else {
             <div class="flex flex-column gap-2">
               <div class="flex align-items-center gap-2">
-                <span class="text-3xl font-bold">{{ todayWeight()![0].weightKg | number:'1.1-2' }} kg</span>
+                <span class="text-3xl font-bold">{{ todayWeight()![0].weightLbs | number:'1.1-2' }} lbs</span>
                 <span [class]="trendClass()" aria-label="Weight trend">{{ trendArrow() }}</span>
               </div>
               @if (bmi()) {
