@@ -244,7 +244,7 @@ const MEAL_TYPE_LABELS: Record<number, string> = {
                 icon="pi pi-plus"
                 size="small"
                 severity="secondary"
-                [disabled]="!selectedFood()"
+                [disabled]="!selectedFood() || servingQuantity() <= 0"
                 (onClick)="stageFood()"
                 ariaLabel="Add food to meal"
               />
@@ -404,8 +404,9 @@ export class NutritionTodayComponent {
 
   stageFood(): void {
     const food = this.selectedFood();
-    if (!food) return;
-    this.pendingItems.update(items => [...items, { food, qty: this.servingQuantity() }]);
+    const qty = this.servingQuantity();
+    if (!food || qty <= 0) return;
+    this.pendingItems.update(items => [...items, { food, qty }]);
     this.selectedFood.set(null);
     this.foodSearchText.set('');
     this.servingQuantity.set(1);

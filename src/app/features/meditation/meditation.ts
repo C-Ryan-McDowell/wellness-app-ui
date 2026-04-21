@@ -191,7 +191,7 @@ import {
               label="Log Session"
               icon="pi pi-plus"
               [loading]="logLoading()"
-              [disabled]="!durationMinutes() || logLoading()"
+              [disabled]="!durationMinutes() || !selectedDate() || !startTime() || logLoading()"
               (onClick)="logSession()"
               ariaLabel="Log meditation session"
             />
@@ -448,8 +448,8 @@ export class MeditationComponent {
   );
 
   // Log Session signals
-  selectedDate = signal<Date>(new Date());
-  startTime = signal<Date>(new Date());
+  selectedDate = signal<Date | null>(new Date());
+  startTime = signal<Date | null>(new Date());
   durationMinutes = signal<number | null>(null);
   sessionType = signal<number>(0);
   preAnxiety = signal<number>(5);
@@ -569,10 +569,14 @@ export class MeditationComponent {
   logSession(): void {
     const duration = this.durationMinutes();
     if (duration === null) return;
+    const selectedDate = this.selectedDate();
+    if (!selectedDate) return;
+    const startTime = this.startTime();
+    if (!startTime) return;
     this.logLoading.set(true);
     this.meditationService.logSession({
-      date: this.formatDate(this.selectedDate()),
-      startTime: this.formatTime(this.startTime()),
+      date: this.formatDate(selectedDate),
+      startTime: this.formatTime(startTime),
       durationMinutes: duration,
       sessionType: this.sessionType(),
       preAnxietyRating: this.preAnxiety(),

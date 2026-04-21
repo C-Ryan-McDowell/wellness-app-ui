@@ -9,7 +9,8 @@
       "Bash(~/.traycer/yolo_artifacts/task_completion.json)",
       "Read(//c/Users/mcdow//**)",
       "Read(//c/Users/mcdow/**)",
-      "Bash(~/.traycer/yolo_artifacts/default.json)"
+      "Bash(~/.traycer/yolo_artifacts/default.json)",
+      "Bash(echo '{}')"
     ]
   }
 }

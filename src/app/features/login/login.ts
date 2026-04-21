@@ -56,7 +56,7 @@ import { AuthService } from '../../core/services/auth.service';
             label="Sign In"
             type="submit"
             [loading]="isLoading()"
-            [disabled]="isLoading()"
+            [disabled]="form.invalid || isLoading()"
             styleClass="w-full"
           />
         </form>
